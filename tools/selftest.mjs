@@ -7,7 +7,7 @@
 import { CARDS, CARD_BY_ID, DECK_RECIPE, HARD_DECK_RECIPE } from '../game/src/cards.js';
 import {
   createMatch, playCard, attack, endTurn, heroPower, canPlayCard, canAttack,
-  attackTargets, spellTargets, makeRng, BOARD_LIMIT, HAND_LIMIT, presetBattle,
+  attackTargets, spellTargets, makeRng, BOARD_LIMIT, HAND_LIMIT, presetBattle, effectiveCost, mulligan,
 } from '../game/src/engine.js';
 import { chooseAiAction, scoreActions } from '../game/src/ai.js';
 
@@ -132,6 +132,33 @@ for (let s = 0; s < 60; s++) {
   check('preset: both hands held', state.players[0].hand.length === 5 && state.players[1].hand.length === 4);
   check('preset: lanterns dented', state.players[0].hp === 17 && state.players[1].hp === 14);
   check('preset: a guard stands', state.players[1].board.some((m) => m.kw.includes('guard')));
+}
+
+// Kindling discounts the second card of a suit, and only that suit.
+{
+  const state = createMatch({ seed: 99, difficulty: 'normal' });
+  state.players[0].hand = ['spark-imp', 'flame-lance', 'gust'];
+  state.players[0].energy = 6; state.players[0].maxEnergy = 6;
+  check('no discount before chaining', effectiveCost(state, 0, CARD_BY_ID['flame-lance']) === 2);
+  const first = playCard(state, 0, 0, null);
+  check('first ember plays', first.ok, first.why || '');
+  check('second ember kindled to 1', effectiveCost(state, 0, CARD_BY_ID['flame-lance']) === 1);
+  check('other suits not discounted', effectiveCost(state, 0, CARD_BY_ID['gust']) === 1);
+  const before = state.players[0].energy;
+  const cast = playCard(state, 0, 0, { side: 1, index: -1 });
+  check('kindled spell casts', cast.ok, cast.why || '');
+  check('kindled spell paid 1', state.players[0].energy === before - 1);
+  endTurn(state); endTurn(state);
+  check('chain resets next turn', state.players[0].chainSuit === null);
+}
+
+// Mulligan redraws the same count and keeps the deck whole.
+{
+  const state = createMatch({ seed: 5, difficulty: 'normal' });
+  const total = state.players[0].hand.length + state.players[0].deck.length;
+  mulligan(state, 0, makeRng(1234));
+  check('mulligan keeps five', state.players[0].hand.length === 5);
+  check('mulligan conserves cards', state.players[0].hand.length + state.players[0].deck.length === total);
 }
 
 console.log(`\n${checks.toLocaleString()} checks, ${failures} failures`);
