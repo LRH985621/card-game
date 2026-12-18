@@ -52,7 +52,7 @@ function makePlayer(name, hp, recipe, rng) {
 // with a richer deck. The player's side is identical at every level.
 export function createMatch({ seed = 1, difficulty = 'normal', playerName = 'You', foeName = 'The Cartographer' } = {}) {
   const rng = makeRng(seed);
-  const foeHp = difficulty === 'easy' ? 20 : difficulty === 'hard' ? 26 : START_HP;
+  const foeHp = difficulty === 'easy' ? 20 : difficulty === 'hard' ? 25 : START_HP;
   const foeRecipe = difficulty === 'hard' ? HARD_DECK_RECIPE : DECK_RECIPE;
   const state = {
     seed, difficulty, turn: 1, active: 0, winner: null, over: false,

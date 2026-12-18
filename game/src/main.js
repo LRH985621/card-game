@@ -92,6 +92,14 @@ function animateEvents(events) {
       sfx.flare();
     } else if (ev.type === 'play') {
       sfx.play();
+      const card = CARD_BY_ID[ev.cardId];
+      if (card?.kind === 'spell') {
+        const flash = document.createElement('div');
+        flash.className = 'cast-flash';
+        flash.style.background = `radial-gradient(700px 420px at 50% 46%, ${{ ember: 'rgba(255,122,60,.34)', tide: 'rgba(60,200,255,.34)', stone: 'rgba(232,182,76,.34)', gale: 'rgba(125,255,154,.30)' }[card.suit]}, transparent 70%)`;
+        document.body.appendChild(flash);
+        setTimeout(() => flash.remove(), 620);
+      }
     }
   }
 }
@@ -246,6 +254,11 @@ function wire() {
   app.querySelector('#to-title')?.addEventListener('click', () => { ui.screen = 'title'; state = presetBattle(); render(); });
   app.querySelector('#new-duel')?.addEventListener('click', () => { ui.screen = 'title'; state = presetBattle(); render(); });
   app.querySelector('#end-turn')?.addEventListener('click', playerEndTurn);
+  app.querySelector('#sound-toggle')?.addEventListener('click', () => {
+    ui.muted = !isMuted(); setMuted(ui.muted);
+    ui.hint = ui.muted ? 'Sound off.' : 'Sound on.';
+    render();
+  });
   app.querySelector('#hero-power')?.addEventListener('click', () => {
     if (ui.busy || state.active !== 0) return;
     ui.flareArmed = true; ui.selectedHand = null; ui.attacker = null;

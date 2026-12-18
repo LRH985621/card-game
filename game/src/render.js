@@ -117,6 +117,7 @@ export function tableHtml(state, ui) {
       <div class="btn-row">
         <button class="btn ghost" id="hero-power" ${yourTurn && !you.heroPowerUsed && you.energy >= HERO_POWER_COST && !ui.busy ? '' : 'disabled'}>☀ Lantern Flare (${HERO_POWER_COST}◆)</button>
         <button class="btn ghost" id="new-duel">New Duel</button>
+        <button class="btn ghost" id="sound-toggle" title="Toggle sound (M)">${ui.muted ? '🔇' : '🔊'}</button>
       </div>
     </aside>
     ${ui.hint ? `<div class="hint">${esc(ui.hint)}</div>` : ''}
@@ -127,18 +128,21 @@ export function tableHtml(state, ui) {
 export const FOES = ['The Cartographer', 'Sister Brine', 'Old Man Quarry', 'The Gale Widow', 'Keeper of Both Lanterns'];
 
 export function titleHtml(ui) {
-  const chips = Object.values(SUITS).map((s) => `<div class="suit-chip" style="--suit:${s.colour};--deep:${s.deep}">
     <span class="g">${s.glyph}</span><b>${s.name}</b><p>${esc(s.motto)}.</p></div>`).join('');
   const diff = [
     ['easy', '☾ Easy', 'Foe lantern 20 · a gentle first duel'],
     ['normal', '◆ Normal', 'Foe lantern 24 · the true duel'],
-    ['hard', '▲ Hard', 'Foe lantern 26 · richer deck, no mercy'],
+    ['hard', '▲ Hard', 'Foe lantern 25 · richer deck, no mercy'],
   ].map(([id, label, sub]) => `<button class="btn ${ui.difficulty === id ? 'chosen' : ''}" data-difficulty="${id}">${label}<small>${sub}</small></button>`).join('');
   const rungs = FOES.map((name, i) => `<span class="rung ${i < ui.ladder ? 'done' : ''}">${i < ui.ladder ? '✓ ' : ''}${esc(name)}</span>`).join('');
   return `<div class="overlay"><div class="panel">
     <h1 class="game-title">EMBER &amp; TIDE</h1>
     <p class="tagline">A duelling card game of two lanterns — burn the other down to zero before yours gutters out.</p>
-    <div class="suit-row">${chips}</div>
+    <div class="title-fan" aria-hidden="true">
+      <div class="fan-card" style="transform:rotate(-9deg) translateY(10px)">${cardHtml('forge-golem', { playable: true })}</div>
+      <div class="fan-card" style="transform:rotate(0deg)">${cardHtml('deep-leviathan', { playable: true })}</div>
+      <div class="fan-card" style="transform:rotate(9deg) translateY(10px)">${cardHtml('storm-roc', { playable: true })}</div>
+    </div>
     <div class="difficulty">${diff}</div>
     <button class="btn" id="start" style="font-size:23px;padding:16px 54px">⚔ &nbsp;Light the Lanterns — Duel ${esc(FOES[Math.min(ui.ladder, FOES.length - 1)])}</button>
     <p class="howto">You hold <b>24 lantern-light</b> and a <b>24-card deck</b>. Energy grows by one each turn.

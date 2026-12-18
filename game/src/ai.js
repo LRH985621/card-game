@@ -4,7 +4,7 @@
 // how deep it values the board — never hidden information or rigged draws.
 
 import { CARD_BY_ID } from './cards.js';
-import { attackTargets, canAttack, canPlayCard, spellTargets, HERO_POWER_COST } from './engine.js';
+import { attackTargets, canAttack, canPlayCard, effectiveCost, spellTargets, HERO_POWER_COST } from './engine.js';
 
 function minionValue(m) {
   let v = m.atk * 1.6 + m.hp * 1.1;
@@ -33,7 +33,8 @@ export function scoreActions(state, pi) {
     if (!gate.ok) return;
     const card = CARD_BY_ID[cardId];
     if (card.kind === 'minion') {
-      let score = minionValue({ atk: card.atk, hp: card.hp, kw: card.kw, shield: false, frozen: 0 }) - card.cost * 0.7;
+      let score = minionValue({ atk: card.atk, hp: card.hp, kw: card.kw, shield: false, frozen: 0 }) - effectiveCost(state, pi, card) * 0.7;
+      if (effectiveCost(state, pi, card) < card.cost) score += 1.1; // kindled: chain the suit
       if (card.kw.includes('rush') && them.board.some((m) => m.kw.includes('guard'))) score += 1.5;
       if (card.onPlay?.type === 'draw') score += 2.4;
       if (card.onPlay?.type === 'healHero') score += me.hp <= 14 ? 3.4 : 1.1;
