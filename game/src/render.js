@@ -4,12 +4,12 @@
 // enough to read across the room (and in a judge's contact sheet).
 
 import { CARD_BY_ID, SUITS } from './cards.js';
-import { canAttack, canPlayCard, HERO_POWER_COST } from './engine.js';
+import { canAttack, canPlayCard, effectiveCost, HERO_POWER_COST } from './engine.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const suitVars = (suit) => `--suit:${SUITS[suit].colour};--deep:${SUITS[suit].deep}`;
 
-export function cardHtml(cardId, { playable = false, selected = false, focused = false, tilt = 0, lift = 0 } = {}) {
+export function cardHtml(cardId, { playable = false, selected = false, focused = false, tilt = 0, lift = 0, cost = null } = {}) {
   const card = CARD_BY_ID[cardId];
   const suit = SUITS[card.suit];
   const kw = card.kw?.length ? card.kw.join(' · ') : (card.kind === 'spell' ? 'spell' : '');
@@ -19,7 +19,7 @@ export function cardHtml(cardId, { playable = false, selected = false, focused =
   return `<article class="card ${playable ? 'playable' : 'unaffordable'} ${selected ? 'selected' : ''} ${focused ? 'focused' : ''}"
       style="${suitVars(card.suit)};transform:rotate(${tilt}deg) translateY(${lift}px)" data-card="${card.id}"
       title="${esc(card.name)} — ${esc(card.text)}">
-    <span class="cost"><b>${card.cost}</b></span>
+    <span class="cost ${cost !== null && cost < card.cost ? 'discounted' : ''}" title="${cost !== null && cost < card.cost ? 'Kindled: same suit again this turn, 1 less' : 'Energy cost'}"><b>${cost ?? card.cost}</b></span>
     <span class="suit-glyph" title="${suit.name}">${suit.glyph}</span>
     <div class="cname">${esc(card.name)}</div>
     <div class="art">${card.art}</div>
@@ -89,6 +89,7 @@ export function tableHtml(state, ui) {
       playable: state.active === 0 && !state.over && canPlayCard(state, 0, i).ok,
       selected: ui.selectedHand === i,
       focused: ui.focusHand === i,
+      cost: effectiveCost(state, 0, CARD_BY_ID[id]),
       tilt: (i - mid) * 4.5,
       lift: Math.abs(i - mid) * 7,
     })}</div>`;
@@ -110,7 +111,7 @@ export function tableHtml(state, ui) {
     <div class="keys"><b>1–8</b> pick card<br><b>Arrows</b> browse · <b>Enter</b> play<br><b>Space</b> end turn · <b>F</b> flare<br><b>M</b> ${ui.muted ? 'unmute' : 'mute'} · <b>R</b> new duel</div>
     <aside class="centre">
       <div class="turn-banner"><b>${state.over ? 'Duel over' : yourTurn ? `Your turn ${state.turn}` : `${esc(foe.name)} is thinking…`}</b>
-        <span>First lantern to 0 loses · fatigue bites when a deck runs dry</span></div>
+        <span>First lantern to 0 loses · same suit again costs 1 less (Kindling)</span></div>
       <div class="log">${log}</div>
       <button class="btn" id="end-turn" ${yourTurn && !ui.busy ? '' : 'disabled'}>End Turn ⏎</button>
       <div class="btn-row">
@@ -168,5 +169,22 @@ export function endHtml(state, ui) {
     </div>
     <button class="btn" id="again" style="font-size:21px;padding:15px 46px">${won ? 'Climb the Ladder — Next Duel' : 'Relight and Duel Again'}</button>
     <div style="margin-top:14px"><button class="btn ghost" id="to-title">Back to the Title Shore</button></div>
+  </div></div>`;
+}
+
+export function mulliganHtml(state) {
+  const cards = state.players[0].hand.map((id, i) => {
+    const mid = (state.players[0].hand.length - 1) / 2;
+    return `<div>${cardHtml(id, { playable: true, tilt: (i - mid) * 3, lift: Math.abs(i - mid) * 5 })}</div>`;
+  }).join('');
+  return `<div class="overlay"><div class="panel">
+    <h1 class="end-title win" style="font-size:54px">Your Opening Hand</h1>
+    <p class="tagline">${esc(state.players[1].name)} waits across the table. Keep this hand, or shuffle it back and redraw five — once.</p>
+    <div class="mulligan-hand">${cards}</div>
+    <div class="btn-row" style="justify-content:center;gap:14px;margin-top:20px">
+      <button class="btn" id="keep-hand" style="font-size:19px;padding:14px 38px">Keep This Hand</button>
+      <button class="btn ghost" id="redraw-hand" style="font-size:17px;padding:14px 32px">↻ Shuffle &amp; Redraw</button>
+    </div>
+    <p class="howto">Tip: cheap minions and a Guard make a strong start. Same-suit cards chain — the second one each turn costs <b>1 less</b>.</p>
   </div></div>`;
 }

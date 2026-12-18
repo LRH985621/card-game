@@ -5,10 +5,10 @@
 import { CARD_BY_ID } from './cards.js';
 import {
   createMatch, presetBattle, playCard, attack, endTurn, heroPower,
-  canPlayCard, canAttack, attackTargets, spellTargets, makeRng,
+  canPlayCard, canAttack, attackTargets, spellTargets, makeRng, mulligan,
 } from './engine.js';
 import { chooseAiAction } from './ai.js';
-import { tableHtml, titleHtml, endHtml, FOES } from './render.js';
+import { tableHtml, titleHtml, endHtml, mulliganHtml, FOES } from './render.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 
 const app = document.getElementById('app');
@@ -33,6 +33,8 @@ function render() {
     // The title floats over a real, already-dealt table so the first glance is the game.
     if (!state) state = presetBattle();
     app.innerHTML = tableHtml(state, ui) + titleHtml(ui);
+  } else if (ui.screen === 'mulligan') {
+    app.innerHTML = tableHtml(state, ui) + mulliganHtml(state);
   } else if (ui.screen === 'end') {
     app.innerHTML = tableHtml(state, ui) + endHtml(state, ui);
   } else {
@@ -129,11 +131,13 @@ function startDuel() {
     foeName: FOES[Math.min(ui.ladder, FOES.length - 1)],
   });
   clearSelection();
-  ui.screen = 'battle';
+  // The foe quietly redraws a hand it cannot play early; the player chooses on screen.
+  const foeHand = state.players[1].hand.map((id) => CARD_BY_ID[id].cost);
+  if (foeHand.reduce((a, b) => a + b, 0) / foeHand.length > 3.1) mulligan(state, 1, aiRng);
+  ui.screen = 'mulligan';
   ui.busy = false;
   render();
-  sfx.turn();
-  announce(`Duel against ${state.players[1].name}. Your turn.`);
+  announce(`Duel against ${state.players[1].name}. Choose your opening hand.`);
 }
 
 // The foe takes one scored action, the table breathes, then it thinks again.
@@ -227,6 +231,17 @@ function tryTarget(side, index) {
 
 function wire() {
   app.querySelector('#start')?.addEventListener('click', startDuel);
+  app.querySelector('#keep-hand')?.addEventListener('click', () => {
+    ui.screen = 'battle'; render(); sfx.turn();
+    ui.hint = 'Your turn 1 — glowing cards can be played. Same suit again costs 1 less.';
+    render();
+  });
+  app.querySelector('#redraw-hand')?.addEventListener('click', () => {
+    mulligan(state, 0, aiRng);
+    ui.screen = 'battle'; render(); sfx.draw();
+    ui.hint = 'Fresh hand drawn. Your turn 1 — glowing cards can be played.';
+    render();
+  });
   app.querySelector('#again')?.addEventListener('click', startDuel);
   app.querySelector('#to-title')?.addEventListener('click', () => { ui.screen = 'title'; state = presetBattle(); render(); });
   app.querySelector('#new-duel')?.addEventListener('click', () => { ui.screen = 'title'; state = presetBattle(); render(); });
@@ -305,7 +320,9 @@ function bootShot() {
     else { state.players[0].hp = 0; state.players[1].hp = 9; state.players[0].cardsPlayed = 11; }
   } else {
     ui.screen = 'battle';
-    ui.hint = 'Your turn — Flame Lance and Gust glow. A Guard blocks the far lantern.';
+    ui.selectedHand = 0;
+    ui.targets = spellTargets(state, 0, CARD_BY_ID['flame-lance']);
+    ui.hint = 'Flame Lance, kindled to 1◆ — choose a glowing target. A Guard blocks attacks, not spells.';
   }
   render();
 }

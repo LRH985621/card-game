@@ -44,7 +44,7 @@ function makePlayer(name, hp, recipe, rng) {
   return {
     name, hp, maxHp: hp, energy: 0, maxEnergy: 0,
     hand: [], deck: shuffled(recipe, rng), board: [],
-    fatigue: 0, heroPowerUsed: false, cardsPlayed: 0,
+    fatigue: 0, heroPowerUsed: false, cardsPlayed: 0, chainSuit: null, chainCount: 0,
   };
 }
 
@@ -99,6 +99,8 @@ function beginTurn(state, pi) {
   p.maxEnergy = Math.min(8, p.maxEnergy + 1);
   p.energy = p.maxEnergy;
   p.heroPowerUsed = false;
+  p.chainSuit = null;
+  p.chainCount = 0;
   for (const m of p.board) {
     m.justPlayed = false;
     if (m.frozen > 0) { m.frozen -= 1; m.canAttack = false; }
@@ -136,12 +138,20 @@ export function spellTargets(state, pi, card) {
   return out;
 }
 
+// Kindling: the second and later cards of one suit in a single turn cost 1 less.
+// It rewards committing to a suit's plan instead of playing whatever glows.
+export function effectiveCost(state, pi, card) {
+  const p = state.players[pi];
+  const kindled = p.chainSuit === card.suit && p.chainCount >= 1;
+  return Math.max(0, card.cost - (kindled ? 1 : 0));
+}
+
 export function canPlayCard(state, pi, handIndex) {
   if (state.over || state.active !== pi) return { ok: false, why: 'not your turn' };
   const p = state.players[pi];
   const card = CARD_BY_ID[p.hand[handIndex]];
   if (!card) return { ok: false, why: 'no such card' };
-  if (card.cost > p.energy) return { ok: false, why: 'not enough energy' };
+  if (effectiveCost(state, pi, card) > p.energy) return { ok: false, why: 'not enough energy' };
   if (card.kind === 'minion' && p.board.length >= BOARD_LIMIT) return { ok: false, why: 'the table is full' };
   if (card.kind === 'spell' && card.spell?.target && spellTargets(state, pi, card).length === 0) {
     return { ok: false, why: 'no legal target' };
@@ -216,11 +226,14 @@ export function playCard(state, pi, handIndex, target = null) {
       return { ok: false, why: 'choose a target', events: [] };
     }
   }
+  const paid = effectiveCost(state, pi, card);
   p.hand.splice(handIndex, 1);
-  p.energy -= card.cost;
+  p.energy -= paid;
+  if (p.chainSuit === card.suit) p.chainCount += 1;
+  else { p.chainSuit = card.suit; p.chainCount = 1; }
   p.cardsPlayed += 1;
   const events = [{ type: 'play', player: pi, cardId: card.id }];
-  logLine(state, `${p.name} plays ${card.name} (${card.cost} energy).`);
+  logLine(state, `${p.name} plays ${card.name} (${paid} energy${paid < card.cost ? ', kindled' : ''}).`);
 
   if (card.kind === 'minion') {
     const m = makeMinion(card.id);
@@ -347,6 +360,7 @@ export function presetBattle() {
   you.board = [mk('rampart-knight', 4, true), mk('cinder-hound', 2, true), mk('mist-sprite', 3, false)];
   foe.board = [mk('forge-golem', 3, false), mk('venom-dancer', 3, false), mk('pebble-guard', 2, false)];
   you.board[0].shield = true;
+  you.chainSuit = 'ember'; you.chainCount = 1;
   state.log = [
     'Turn 6 — You draw and play with 6 energy.',
     'The Cartographer plays Forge Golem (4 energy).',
@@ -354,4 +368,20 @@ export function presetBattle() {
     'Your lantern: 17. The Cartographer: 14. A Guard blocks the way.',
   ];
   return state;
+}
+
+// Opening mulligan: shuffle the whole hand back and draw the same number, once.
+// A hand of six-cost finishers on turn one is a non-game; this keeps duels honest.
+export function mulligan(state, pi, rng) {
+  const p = state.players[pi];
+  const count = p.hand.length;
+  p.deck.push(...p.hand);
+  p.hand = [];
+  for (let i = p.deck.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [p.deck[i], p.deck[j]] = [p.deck[j], p.deck[i]];
+  }
+  for (let i = 0; i < count; i++) drawCard(state, pi, true);
+  logLine(state, `${p.name} shuffles the opening hand back and redraws ${count}.`);
+  return count;
 }
