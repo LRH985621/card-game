@@ -241,12 +241,17 @@ body {
 }
 .panel { text-align: center; max-width: 880px; padding: 30px 44px; }
 .game-title {
-  font-size: 92px; margin: 0; letter-spacing: 2px; line-height: .98; font-weight: 900;
+  font-size: 76px; margin: 0; letter-spacing: 2px; line-height: .98; font-weight: 900;
   background: linear-gradient(92deg, #ff9a3c 8%, #ffd98a 38%, #aee7ff 68%, #3cc8ff 94%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 6px 22px rgba(0,0,0,.65));
 }
 .tagline { font-size: 21px; font-style: italic; color: #e6d9b4; margin: 12px 0 4px; }
+.title-fan { display: flex; justify-content: center; margin: 8px 0 2px; transform: scale(.92); }
+.fan-card { transform-origin: 50% 115%; }
+.fan-card .card { width: 118px; height: 166px; margin: 0 2px; }
+.cast-flash { position: fixed; inset: 0; z-index: 45; pointer-events: none; animation: castFlash .62s ease-out forwards; }
+@keyframes castFlash { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
 .suit-row { display: flex; gap: 14px; justify-content: center; margin: 20px 0 6px; flex-wrap: wrap; }
 .suit-chip {
   --suit: #ff7a3c; --deep: #7a2408;
