@@ -17,13 +17,13 @@ An original duelling card game for make.fun's “Make the best card game” boun
 - **Lantern Flare** — once a turn, 2◆ for 1 damage anywhere. The last point is a decision, not an accident.
 - When a deck runs dry, **fatigue** burns its keeper for 1, then 2, then 3…
 - Keyboard: **1–8** play a card, **←/→** browse, **Enter** confirm, **Space** end turn, **F** flare, **M** mute, **R** new duel, **Esc** cancel.
-- Three difficulties (foe lantern 20 / 24 / 26, the hard foe also fields a richer deck) and a five-rung **Lantern Ladder** of named opponents, remembered between visits.
+- Three difficulties (foe lantern 20 / 24 / 25, the hard foe also fields a richer deck) and a five-rung **Lantern Ladder** of named opponents, remembered between visits.
 
 ## What is inside
 
 - `game/` — the playable game as static files, no build step and no network requests: `index.html`, `style.css`, and ES modules with one job each — `src/cards.js` (the 20-card pool), `src/engine.js` (pure rules), `src/ai.js` (the opponent's scored decisions), `src/audio.js` (WebAudio-synthesised sound), `src/render.js` (the table), `src/main.js` (input and animation).
 - The opponent reads the same legal moves you do and scores them — lethal first, then favourable trades, then pressure — acting one visible step at a time so its choices can be read and countered. Difficulty is how often it second-guesses itself, never hidden information.
-- `tools/selftest.mjs` — 480 AI-vs-AI duels through the shipped engine, ~383,000 invariant checks, zero failures. Measured foe win rates (AI brain both seats): Easy 47.5%, Normal 51.2%, Hard 84.4%.
+- `tools/selftest.mjs` — 480 AI-vs-AI duels through the shipped engine, ~389,000 invariant checks, zero failures. Measured foe win rates (AI brain both seats): Easy 50.6%, Normal 48.8%, Hard 87.5%.
 - `main.ts` hands the game in; `vendor/makefun-game.ts` is the kit's library, unchanged. `screenshots/` holds four real renders: a mid-duel cover, the title shore, victory and defeat.
 
 ## Run it
